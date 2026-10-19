@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Desk 위젯 보드 제공자 패키지. install.ps1이 빌드 결과 폴더에 복사해 Add-AppxPackage -Register로 등록한다.
+     com:Class Id · CreateInstance ClassId는 WidgetProvider.Clsid와 같아야 한다. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 com rescap">
+
+  <Identity Name="Desk.Widget" Publisher="CN=Desk" Version="1.1.0.0" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Desk 위젯</DisplayName>
+    <PublisherDisplayName>Desk</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.5.1.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="ko-KR" />
+  </Resources>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
+  <Applications>
+    <Application Id="App" Executable="DeskWidget.Board.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Desk 위젯" Description="Desk 일정과 구글 캘린더를 Windows 위젯 보드에 보여 줘요"
+        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png"
+        AppListEntry="none" />
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="DeskWidget.Board.exe" DisplayName="Desk 위젯">
+              <com:Class Id="86A52DB1-A52D-498B-BE48-C6B6AE73A7C6" DisplayName="Desk Widget Provider" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Desk" Id="DeskWidgets" PublicFolder="Public">
+            <uap3:Properties>
+              <WidgetProvider>
+                <ProviderIcons>
+                  <Icon Path="Assets\StoreLogo.png" />
+                </ProviderIcons>
+                <Activation>
+                  <CreateInstance ClassId="86A52DB1-A52D-498B-BE48-C6B6AE73A7C6" />
+                </Activation>
+                <Definitions>
+                  <Definition Id="Desk_Schedule" DisplayName="Desk 일정" Description="D-day · 오늘 할 일 · 다가오는 일정" AllowMultiple="false">
+                    <Capabilities>
+                      <Capability><Size Name="small" /></Capability>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\WidgetIcon.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\ScheduleScreenshot.png" DisplayAltText="Desk 일정 위젯" /></Screenshots>
+                      <DarkMode />
+                      <LightMode />
+                    </ThemeResources>
+                  </Definition>
+                  <Definition Id="Desk_Calendar" DisplayName="Desk 달력" Description="이번 달 달력과 오늘 일정" AllowMultiple="false">
+                    <Capabilities>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\WidgetIcon.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\CalendarScreenshot.png" DisplayAltText="Desk 달력 위젯" /></Screenshots>
+                      <DarkMode />
+                      <LightMode />
+                    </ThemeResources>
+                  </Definition>
+                </Definitions>
+              </WidgetProvider>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

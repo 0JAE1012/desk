@@ -15,7 +15,7 @@
 - 캘린더에서 일정을 드래그해 다른 날짜로 이동 (되돌리기 지원)
 - 카테고리 탭의 타임라인(간트) 보기: 과제별 레인, 2·4·8개월 범위
 - ICS 내보내기 · 가져오기 (Google 캘린더, 아이폰 캘린더와 연동)
-- GitHub Gist 동기화: gist 권한 토큰 하나로 여러 기기에서 같은 데이터 사용 (최신 수정본 우선)
+- GitHub Gist 동기화: gist 권한 토큰 하나로 여러 기기에서 같은 데이터 사용 (여러 곳에서 바꾼 내용은 합쳐서 저장, 열어 둔 창도 1분마다 새로 받음)
 - 마크다운 메모
 - 라이트 / 다크 테마, 키보드 단축키 (`N` 새 일정, `T` 오늘, `[` `]` 달 이동)
 - JSON 백업 / 복원
@@ -31,6 +31,14 @@ python -m http.server 8080
 ```
 
 브라우저에서 `http://localhost:8080` 을 엽니다. 파일을 직접 더블클릭해서 열어도 동작합니다.
+
+## Windows 위젯
+
+`widget/` 폴더에 Desk 일정과 구글 캘린더를 보여 주는 Windows 위젯이 있습니다. 바탕화면에 띄우는 위젯과 Win+W 위젯 보드용 위젯 두 가지예요. 설치 방법은 [widget/README.md](widget/README.md)를 보세요.
+
+```
+powershell -ExecutionPolicy Bypass -File widget\install.ps1
+```
 
 ## 커스터마이즈
 

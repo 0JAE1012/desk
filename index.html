@@ -1018,23 +1018,75 @@
     return gh("/gists","POST",{description:"Desk 일정 데이터 (자동 동기화)",public:false,files:files}).then(function(g){ sync.gistId=g.id; try{ localStorage.setItem("desk_gist_id",g.id); }catch(e){} return g; });
   }
   function applyRemote(o){ state=normalize(o); save({silent:true}); render(); if(ui.tab==="memo") initMemo(); }
-  // mode: "auto"(최신 수정본 우선) | "push"(업로드) | "pull"(다운로드)
+
+  // 기준본: 마지막으로 Gist와 맞춘 내용. 이 기기와 다른 곳(다른 기기 · Windows 위젯)이 그 뒤에 각자 바꾼 것을 합칠 때 쓴다.
+  var BASE_KEY="desk_gist_base";
+  function readBase(){ try{ var b=JSON.parse(localStorage.getItem(BASE_KEY)||"null"); return b&&b.gistId===sync.gistId?b.data:undefined; }catch(e){ return undefined; } }
+  function markBase(){ try{ localStorage.setItem(BASE_KEY,JSON.stringify({gistId:sync.gistId,data:state})); }catch(e){} }
+  function sameJson(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
+  function isPlain(x){ return !!x&&typeof x==="object"&&!Array.isArray(x); }
+  // 세 갈래 합치기: 기준본에서 한쪽만 바뀐 건 그쪽을 따르고, 둘 다 바꾼 객체는 안쪽 항목별로(일정 → 필드 → 회차 체크) 다시 본다.
+  // 같은 값을 양쪽에서 다르게 바꿨으면 이 기기(local)를 따른다. 한쪽에서 지우고 다른 쪽에서 고쳤으면 지우지 않고 남긴다.
+  function merge3(b,l,r){
+    if(sameJson(l,r)||sameJson(r,b)) return l;
+    if(sameJson(l,b)) return r;
+    if(isPlain(l)&&isPlain(r)){
+      if(!isPlain(b)) b={};
+      var out={}, keys={}, k;
+      [b,l,r].forEach(function(m){ for(var x in m) keys[x]=1; });
+      for(k in keys){ var v=merge3(b[k],l[k],r[k]); if(v!==undefined) out[k]=v; }
+      return out;
+    }
+    return l===undefined?r:l;
+  }
+  // 무엇을 할지 정한다: "none" | "pull"(받기) | "push"(올리기) | "merge"(합쳐서 올리기)
+  // 기준본이 없으면(처음 · 다시 연결) 시각으로 정하되, 이 기기가 더 최신이어도 덮어쓰지 않고 합친다 (Gist에만 있는 일정을 지키려고).
+  function syncPlan(base,local,remote){
+    function at(o){ return (o&&o.meta&&o.meta.updatedAt)||0; }
+    var lt=at(local), rt=at(remote);
+    if(base===undefined) return rt>lt?"pull":lt>rt?"merge":rt?"none":"push";
+    var bt=at(base), lc=lt!==bt, rc=rt!==bt;
+    return lc&&rc?"merge":rc?"pull":lc?"push":"none";
+  }
+  // mode: "auto"(바뀐 쪽을 따르고, 둘 다 바뀌었으면 합치기) | "push"(이 기기로 덮어쓰기) | "pull"(Gist로 덮어쓰기)
   function syncNow(mode){
     if(!syncConnected()) return Promise.resolve();
     if(sync.busy){ sync.queued=true; return Promise.resolve(); }
     sync.busy=true; setSync("syncing","동기화 중…");
     var p;
-    if(mode==="push") p=pushRemote();
-    else if(mode==="pull") p=fetchRemote().then(applyRemote);
+    if(mode==="push") p=pushRemote().then(markBase);
+    else if(mode==="pull") p=fetchRemote().then(function(remote){ applyRemote(remote); markBase(); });
     else p=(sync.gistId?Promise.resolve(sync.gistId):findGist().then(function(id){ sync.gistId=id; try{ if(id) localStorage.setItem("desk_gist_id",id); }catch(e){} return id; }))
-      .then(function(id){ if(!id) return pushRemote(); return fetchRemote().then(function(remote){ var rt=(remote.meta&&remote.meta.updatedAt)||0, lt=(state.meta&&state.meta.updatedAt)||0; if(rt>lt) applyRemote(remote); else if(lt>rt||!rt) return pushRemote(); }); });
-    return p.then(function(){ sync.busy=false; sync.last=Date.now(); setSync("ok","동기화됨 "+fmtClock(sync.last)); if(sync.queued){ sync.queued=false; return syncNow("push"); } })
+      .then(function(id){
+        if(!id) return pushRemote().then(markBase);
+        return fetchRemote().then(function(remote){
+          var base=readBase(), plan=syncPlan(base,state,remote);
+          if(plan==="pull"){ applyRemote(remote); markBase(); }
+          else if(plan==="push") return pushRemote().then(markBase);
+          else if(plan==="merge"){
+            var m=merge3(base,JSON.parse(JSON.stringify(state)),remote);
+            m.meta=Object.assign({},m.meta,{updatedAt:Date.now()});
+            applyRemote(m);
+            return pushRemote().then(markBase);
+          }
+          else markBase();
+        });
+      });
+    return p.then(function(){ sync.busy=false; sync.last=Date.now(); setSync("ok","동기화됨 "+fmtClock(sync.last)); if(sync.queued){ sync.queued=false; return syncNow("auto"); } })
       .catch(function(e){ sync.busy=false; sync.queued=false; setSync("error",(e&&e.message)||"동기화 실패"); });
   }
-  function schedulePush(){ if(!syncConnected()||!sync.auto) return; clearTimeout(sync.timer); sync.timer=setTimeout(function(){ syncNow("push"); },2500); }
+  // 고친 뒤 올릴 때도 먼저 Gist를 받아 보고, 그사이 다른 곳에서 바뀐 게 있으면 합쳐서 올린다
+  function schedulePush(){ if(!syncConnected()||!sync.auto) return; clearTimeout(sync.timer); sync.timer=setTimeout(function(){ syncNow("auto"); },2500); }
   function connectGist(token){ sync.token=token; sync.gistId=""; try{ localStorage.setItem("desk_gist_token",token); localStorage.removeItem("desk_gist_id"); }catch(e){} return syncNow("auto").then(function(){ if(sync.status==="error"){ var msg=sync.msg; disconnectGist(); throw new Error(msg); } }); }
   function disconnectGist(){ sync.token=""; sync.gistId=""; clearTimeout(sync.timer); try{ localStorage.removeItem("desk_gist_token"); localStorage.removeItem("desk_gist_id"); }catch(e){} setSync("off",""); }
   document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible"&&syncConnected()&&sync.auto&&!sync.busy&&Date.now()-sync.last>30000) syncNow("auto"); });
+  // Windows 위젯 등 다른 곳에서 바꾼 내용을 창을 열어 둔 채로도 받아 온다 (1분마다, 입력 중이거나 창이 떠 있으면 건너뜀)
+  function idleSync(){
+    var a=document.activeElement, typing=a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.tagName==="SELECT"||a.isContentEditable);
+    if(document.visibilityState==="visible"&&syncConnected()&&sync.auto&&!sync.busy&&!typing&&!$("scrim").classList.contains("open")&&Date.now()-sync.last>60000) syncNow("auto");
+  }
+  setInterval(idleSync,20000);
+  window.addEventListener("focus",idleSync);
 
   /* ===== ICS (iCalendar) ===== */
   function icsEsc(v){ return String(v||"").replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }

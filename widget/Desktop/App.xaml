@@ -1,0 +1,143 @@
+<Application x:Class="DeskWidget.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnExplicitShutdown">
+  <Application.Resources>
+    <!-- 색은 Look에서 바꿔 넣는다 (App.ApplyBrushes) -->
+    <SolidColorBrush x:Key="C.Card" Color="#ffffff"/>
+    <SolidColorBrush x:Key="C.Line" Color="#ebe9ea"/>
+    <SolidColorBrush x:Key="C.Line2" Color="#f3f1f2"/>
+    <SolidColorBrush x:Key="C.Text" Color="#575456"/>
+    <SolidColorBrush x:Key="C.Muted" Color="#aaa5a8"/>
+    <SolidColorBrush x:Key="C.Accent" Color="#b9a9e2"/>
+    <SolidColorBrush x:Key="C.Soft" Color="#f5f2fb"/>
+    <FontFamily x:Key="C.Font">Pretendard, Malgun Gothic</FontFamily>
+
+    <!-- 알약 모양 입력칸 (.inp). 높이가 28이라 모서리 14 -->
+    <Style TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource C.Text}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource C.Text}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource C.Accent}"/>
+      <Setter Property="FontFamily" Value="{DynamicResource C.Font}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Bd" Background="{DynamicResource C.Card}" BorderBrush="{DynamicResource C.Line}" BorderThickness="1" CornerRadius="14" Padding="11,5" MinHeight="28">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource C.Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- 밑줄만 있는 입력칸 (.inp.line) — 오늘 카드의 일정 추가 줄 -->
+    <Style x:Key="LineInput" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource C.Line}" BorderThickness="0,0,0,1" Padding="0,2,0,3">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource C.Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- 여러 줄 입력칸 (구글 캘린더 주소 목록) -->
+    <Style x:Key="TextArea" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+      <Setter Property="AcceptsReturn" Value="True"/>
+      <Setter Property="TextWrapping" Value="NoWrap"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Bd" Background="{DynamicResource C.Card}" BorderBrush="{DynamicResource C.Line}" BorderThickness="1" CornerRadius="14" Padding="10,7">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource C.Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="PasswordBox">
+      <Setter Property="Foreground" Value="{DynamicResource C.Text}"/>
+      <Setter Property="CaretBrush" Value="{DynamicResource C.Text}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource C.Accent}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="PasswordBox">
+            <Border x:Name="Bd" Background="{DynamicResource C.Card}" BorderBrush="{DynamicResource C.Line}" BorderThickness="1" CornerRadius="14" Padding="11,5" MinHeight="28">
+              <ScrollViewer x:Name="PART_ContentHost" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Hidden"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource C.Accent}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- 얇은 스크롤바 (.scroll::-webkit-scrollbar) -->
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="6"/>
+      <Setter Property="MinWidth" Value="6"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb">
+                      <Border Background="{DynamicResource C.Line}" CornerRadius="3"/>
+                    </ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Horizontal">
+          <Setter Property="Height" Value="0"/>
+          <Setter Property="MinHeight" Value="0"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="ToolTip">
+      <Setter Property="Foreground" Value="{DynamicResource C.Text}"/>
+      <Setter Property="FontFamily" Value="{DynamicResource C.Font}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ToolTip">
+            <Border Background="{DynamicResource C.Card}" BorderBrush="{DynamicResource C.Line}" BorderThickness="1" CornerRadius="10" Padding="10,5">
+              <ContentPresenter/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Application.Resources>
+</Application>

@@ -1,0 +1,28 @@
+# 비밀 값 · 개인 데이터는 저장소에 올리지 않는다
+
+# 토큰 · 키 · 인증서
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+
+# 구글 OAuth 클라이언트 JSON (위젯 설정에서 불러오는 파일)
+client_secret*.json
+credentials*.json
+token*.json
+
+# 위젯 설정 · 캐시 (원래 위치는 %USERPROFILE%\.desk-widget, 토큰이 암호화돼 들어 있다)
+.desk-widget/
+
+# Desk 백업 · 캘린더 내보내기 (개인 일정)
+desk-backup*.json
+desk-data*.json
+*.ics
+
+# 빌드 결과 · 편집기
+bin/
+obj/
+*.user
+.vs/
